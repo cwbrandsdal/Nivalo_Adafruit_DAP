@@ -25,17 +25,20 @@ hides the checked one). A programmer can't be copied.
 For the STM32, `select()`, `programPrepare()`, `programFlash()` and
 `verifyFlash()` return every failure. `select()` refuses a blank or zero flash
 size and keeps one only for a recognised device. Erasing (mass erase too) and
-programming need a successful `select()` on the current connection (a
-`targetConnect()` or `deselect()` ends it) and stay inside the flash it found,
-with arguments checked before the flash controller is unlocked. Addresses
+programming need a successful `select()` since the shared SWD port was last
+connected, by any programmer object (`dap_connect()`, which `targetConnect()`
+calls, or `deselect()` ends it), and stay inside the flash it found, with
+arguments checked before the flash controller is unlocked. Addresses
 below `0x08000000` are offsets into the flash, as `program_start()` returns
 them. `programFlash()` pads an image's final partial word with `0xff`.
 Flash-busy waits sleep a tick between polls and end after 40 s, and the unlock
 keys go only to a locked controller, so a retry after a failed write can
 program a known-good image. The sticky error clear (`dap_target_prepare()`,
 `deselect()`) includes the write data error, which upstream's mask left set.
-`deselect()` clears it first, then switches halting debug off before the
-reset, so the target runs its firmware even after a failure. With the STM32
+`deselect()` clears it first and resets the target with the core still halted,
+so the image now in flash starts from its reset vector; it switches halting
+debug off only once the reset shows in `DHCSR.S_RESET_ST`, and otherwise leaves
+the core halted and reports it. With the STM32
 target the error
 handler passed to `begin()`
 is only told about a failure and may return. The SAM and nRF targets still
