@@ -5,10 +5,25 @@ operations. It is based on upstream Adafruit DAP `1.8.3` at commit
 `8ca356d92e73d0d1005534030849e7ca37324805` and retains the upstream BSD
 license.
 
-The deliberately small Nivalo delta adds STM32 device ID `0x421` and pins the
-library identity/dependency metadata used by the Nivalo firmware release. The
+The deliberately small Nivalo delta adds STM32 device ID `0x421`, reports
+transfer failures instead of passing them off as success, and pins the library
+identity/dependency metadata used by the Nivalo firmware release. The
 authoritative integration, archive validation, and guarded registry publication
-workflow live in [nivalo-esp32](https://github.com/cwbrandsdal/nivalo-esp32).
+workflow live in [nivalo-esp32](https://github.com/cwbrandsdal/nivalo-esp32),
+whose `third_party/adafruit-dap-nivalo/source` holds the same files; change
+both together. Its host tests run the STM32 driver against a fake debugger.
+
+Every register and block transfer checks the debugger's status and transfer
+count and returns false on a failure, with `error_message` saying what failed.
+Block transfers need a word-aligned address; a read returns exactly the bytes
+asked for (a final partial word is read whole), and a write pads a final
+partial word with `0xff`. The error handler passed to `begin()` is only told
+about a failure and must return. For the STM32, `select()`,
+`programPrepare()`, `programFlash()` and `verifyFlash()` return every failure,
+flash-busy waits end after 40 s, and the unlock keys go only to a locked flash
+controller, so a retry after a failed write can program a known-good image.
+`erase()`, `program_start()` and `programBlock()` keep upstream's signatures:
+they stop at the first failure but can't return it.
 
 CI compiles `examples/ci-compile`, a small STM32 programming consumer, for the
 Feather ESP32 against this checkout (`pio run -d examples/ci-compile`).
