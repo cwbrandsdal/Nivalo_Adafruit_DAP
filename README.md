@@ -16,12 +16,20 @@ both together. Its host tests run the STM32 driver against a fake debugger.
 Every register and block transfer checks the debugger's status and transfer
 count and returns false on a failure, with `error_message` saying what failed.
 Block transfers need a word-aligned address; a read returns exactly the bytes
-asked for (a final partial word is read whole), and a write pads a final
-partial word with `0xff`. The error handler passed to `begin()` is only told
-about a failure and must return. For the STM32, `select()`,
-`programPrepare()`, `programFlash()` and `verifyFlash()` return every failure,
-flash-busy waits end after 40 s, and the unlock keys go only to a locked flash
-controller, so a retry after a failed write can program a known-good image.
+asked for (a final partial word is read whole), and a write takes whole words
+only. `computeFlashCRC32(addr, size, &crc)` returns false on a failed read; the
+two-argument form returns 0. A programmer can't be copied.
+
+For the STM32, `select()`, `programPrepare()`, `programFlash()` and
+`verifyFlash()` return every failure. `select()` refuses a blank or zero flash
+size, and erasing and programming need it and stay inside the flash it found,
+with arguments checked before the flash controller is unlocked.
+`programFlash()` pads an image's final partial word with `0xff`. Flash-busy
+waits sleep a tick between polls and end after 40 s, and the unlock keys go
+only to a locked controller, so a retry after a failed write can program a
+known-good image. With the STM32 target the error handler passed to `begin()`
+is only told about a failure and may return. The SAM and nRF targets still
+carry on after calling it, so give them a handler that doesn't return.
 `erase()`, `program_start()` and `programBlock()` keep upstream's signatures:
 they stop at the first failure but can't return it.
 

@@ -32,10 +32,12 @@ void setup() {
                   static_cast<unsigned long>(dap.target_device.flash_size));
     dap.unprotectBoot();
     uint32_t firstWord = 0;
+    uint32_t crc = 0;
     if (dap.programPrepare(kFlashBase, sizeof(image)) && dap.programFlash(kFlashBase, image, sizeof(image), true) &&
-        dap.verifyFlash(kFlashBase, image, sizeof(image)) && dap.dap_read_word(kFlashBase, &firstWord)) {
+        dap.verifyFlash(kFlashBase, image, sizeof(image)) && dap.dap_read_word(kFlashBase, &firstWord) &&
+        dap.computeFlashCRC32(kFlashBase, sizeof(image), &crc)) {
       Serial.printf("first word=0x%08lx crc32=0x%08lx\n", static_cast<unsigned long>(firstWord),
-                    static_cast<unsigned long>(dap.computeFlashCRC32(kFlashBase, sizeof(image))));
+                    static_cast<unsigned long>(crc));
     } else {
       Serial.printf("programming failed: %s\n", dap.error_message);
     }
