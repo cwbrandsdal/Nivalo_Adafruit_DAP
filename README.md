@@ -35,10 +35,12 @@ Flash-busy waits sleep a tick between polls and end after 40 s, and the unlock
 keys go only to a locked controller, so a retry after a failed write can
 program a known-good image. The sticky error clear (`dap_target_prepare()`,
 `deselect()`) includes the write data error, which upstream's mask left set.
-`deselect()` clears it first and resets the target with the core still halted,
-so the image now in flash starts from its reset vector; it switches halting
-debug off only once the reset shows in `DHCSR.S_RESET_ST`, and otherwise leaves
-the core halted and reports it. With the STM32
+`deselect()` acts only for the programmer whose `select()` (failed or not) ran
+on the current connection. It clears the error first and resets the target
+with the reset vector caught, after a status read that clears any earlier reset
+indication, and switches halting debug off only once the reset
+(`DHCSR.S_RESET_ST`) and the halt at the new image's reset vector are seen.
+Otherwise the core isn't released and that's reported. With the STM32
 target the error
 handler passed to `begin()`
 is only told about a failure and may return. The SAM and nRF targets still
