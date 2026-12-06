@@ -17,17 +17,23 @@ Every register and block transfer checks the debugger's status and transfer
 count and returns false on a failure, with `error_message` saying what failed.
 Block transfers need a word-aligned address; a read returns exactly the bytes
 asked for (a final partial word is read whole), and a write takes whole words
-only. `computeFlashCRC32(addr, size, &crc)` returns false on a failed read; the
-two-argument form returns 0. A programmer can't be copied.
+only; the nRF flash writes pad their last word with `0xff`.
+`computeFlashCRC32(addr, size, &crc)` sums what SWD reads and returns false on
+a failed read; the two-argument form returns 0 (the SAM targets' own DSU sum
+hides the checked one). A programmer can't be copied.
 
 For the STM32, `select()`, `programPrepare()`, `programFlash()` and
 `verifyFlash()` return every failure. `select()` refuses a blank or zero flash
-size, and erasing and programming need it and stay inside the flash it found,
-with arguments checked before the flash controller is unlocked.
-`programFlash()` pads an image's final partial word with `0xff`. Flash-busy
-waits sleep a tick between polls and end after 40 s, and the unlock keys go
-only to a locked controller, so a retry after a failed write can program a
-known-good image. With the STM32 target the error handler passed to `begin()`
+size and keeps one only for a recognised device. Erasing (mass erase too) and
+programming need a successful `select()` and stay inside the flash it found,
+with arguments checked before the flash controller is unlocked. Addresses
+below `0x08000000` are offsets into the flash, as `program_start()` returns
+them. `programFlash()` pads an image's final partial word with `0xff`.
+Flash-busy waits sleep a tick between polls and end after 40 s, and the unlock
+keys go only to a locked controller, so a retry after a failed write can
+program a known-good image. `deselect()` clears a sticky transfer error first,
+so the core is released after a failure. With the STM32 target the error
+handler passed to `begin()`
 is only told about a failure and may return. The SAM and nRF targets still
 carry on after calling it, so give them a handler that doesn't return.
 `erase()`, `program_start()` and `programBlock()` keep upstream's signatures:
