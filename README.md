@@ -6,12 +6,16 @@ operations. It is based on upstream Adafruit DAP `1.8.3` at commit
 license.
 
 The deliberately small Nivalo delta adds STM32 device ID `0x421`, reports
-transfer failures instead of passing them off as success, and pins the library
-identity/dependency metadata used by the Nivalo firmware release. The
-authoritative integration, archive validation, and guarded registry publication
-workflow live in [nivalo-esp32](https://github.com/cwbrandsdal/nivalo-esp32),
-whose `third_party/adafruit-dap-nivalo/source` holds the same files; change
-both together. Its host tests run the STM32 driver against a fake debugger.
+transfer failures instead of passing them off as success, and pins the versions
+of the libraries it needs.
+
+Nivalo's ESP32 library,
+[nivalo-esp32](https://github.com/cwbrandsdal/nivalo-esp32), carried these files
+to program an STM32 beside the board. From version 2.1.0 it has no STM32 bridge,
+and this repository is the fork's only home. The last version of the library
+that uses it is tag
+[`stm32-bridge`](https://github.com/cwbrandsdal/nivalo-esp32/tree/stm32-bridge),
+with the host tests that run the STM32 driver against a fake debugger.
 
 Every register and block transfer checks the debugger's status and transfer
 count and returns false on a failure, with `error_message` saying what failed.
